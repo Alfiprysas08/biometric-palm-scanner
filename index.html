@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#020812">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Palm Scanner">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>Biometric Palm Scanner</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020812;color:#e8fbff;font-family:Arial,sans-serif}body{touch-action:manipulation;overscroll-behavior:none}
@@ -18,17 +25,18 @@
 canvas{position:absolute;inset:0;width:100%;height:100%}.corner{position:absolute;width:22px;height:22px;z-index:3;border-color:#9cefff;border-style:solid}.tl{top:0;left:0;border-width:2px 0 0 2px}.tr{top:0;right:0;border-width:2px 2px 0 0}.bl{bottom:0;left:0;border-width:0 0 2px 2px}.br{bottom:0;right:0;border-width:0 2px 2px 0}
 .scanline{position:absolute;z-index:2;left:0;right:0;top:-5%;height:3px;opacity:0;background:linear-gradient(90deg,transparent,#72eaff,white,#72eaff,transparent);box-shadow:0 0 18px 5px #2dbeff8c}.scanning .scanline{opacity:1;animation:sweep 1.8s linear infinite}@keyframes sweep{to{top:105%}}
 .flash{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle at var(--x,50%) var(--y,50%),#64ebff88,#1087ff20 15%,transparent 36%);opacity:0}.flash.active{animation:flash .8s ease-out}@keyframes flash{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.4)}}
-.label{position:absolute;z-index:3;bottom:13px;width:100%;text-align:center;color:#6e9eb2;font-size:9px;letter-spacing:.23em;pointer-events:none}.footer{position:absolute;bottom:13px;color:#385c70;font-size:9px;letter-spacing:.2em}
-@media(orientation:portrait){.layout{height:94dvh;width:92vw;grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:5px}.info{text-align:center;padding:4px}.eyebrow{margin:4px 0 8px}h1{font-size:22px;margin-bottom:5px}.desc,.hint{display:none}.readout{margin:10px auto 0;padding:9px 14px;width:min(90%,320px)}.meter{margin-top:9px}.zone{min-height:0}.frame{height:100%;width:auto;max-height:58dvh;aspect-ratio:.88}.footer{bottom:4px;font-size:8px}}
+.label{position:absolute;z-index:3;bottom:13px;width:100%;text-align:center;color:#6e9eb2;font-size:9px;letter-spacing:.23em;pointer-events:none}.fullscreen-btn{position:absolute;z-index:10;top:14px;right:16px;padding:9px 12px;border:1px solid #62d8f477;background:#03111dcc;color:#a9efff;font-size:10px;letter-spacing:.12em;border-radius:3px;cursor:pointer;touch-action:manipulation}.fullscreen-btn:active{background:#0b3850}
+.footer{position:absolute;bottom:13px;color:#385c70;font-size:9px;letter-spacing:.2em}
+@media(orientation:portrait){.fullscreen-btn{top:8px;right:8px;padding:7px 9px;font-size:9px}.layout{height:94dvh;width:92vw;grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:5px}.info{text-align:center;padding:4px}.eyebrow{margin:4px 0 8px}h1{font-size:22px;margin-bottom:5px}.desc,.hint{display:none}.readout{margin:10px auto 0;padding:9px 14px;width:min(90%,320px)}.meter{margin-top:9px}.zone{min-height:0}.frame{height:100%;width:auto;max-height:58dvh;aspect-ratio:.88}.footer{bottom:4px;font-size:8px}}
 </style>
 </head>
-<body><div class="screen"><main class="layout">
+<body><button class="fullscreen-btn" id="fullscreenBtn" type="button">⛶ FULL SCREEN</button><div class="screen"><main class="layout">
 <section class="info"><div class="eyebrow">SECURE ACCESS SYSTEM / 01</div><h1>BIOMETRIC<br>PALM SCANNER</h1><div class="desc">PLACE YOUR PALM ON THE SCAN AREA<br>TO INITIATE INTERACTIVE SCANNING</div>
 <div class="readout"><div id="status">SYSTEM READY</div><small id="detail">WAITING FOR TOUCH INPUT</small><div class="meter"><span id="progress"></span></div></div><div class="hint">TOUCH THE PALM • HOLD • RELEASE</div></section>
 <section class="zone" id="zone"><div class="frame" id="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><canvas id="palm"></canvas><div class="scanline"></div><div class="flash" id="flash"></div><div class="label">PALM RECOGNITION ZONE</div></div></section>
 </main><div class="footer">BIOMETRIC INTERFACE • TOUCH RESPONSIVE • SIMULATION ONLY</div></div>
 <script>
-(()=>{const c=document.getElementById('palm'),x=c.getContext('2d'),zone=document.getElementById('zone'),frame=document.getElementById('frame'),flash=document.getElementById('flash'),status=document.getElementById('status'),detail=document.getElementById('detail'),progress=document.getElementById('progress');let w=0,h=0,active=false,start=0,points=[];
+(()=>{const fsBtn=document.getElementById('fullscreenBtn');fsBtn.addEventListener('click',async()=>{try{if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen();}else{if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}}catch(e){}});document.addEventListener('fullscreenchange',()=>{fsBtn.textContent=document.fullscreenElement?'✕ EXIT FULL SCREEN':'⛶ FULL SCREEN'});if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));const c=document.getElementById('palm'),x=c.getContext('2d'),zone=document.getElementById('zone'),frame=document.getElementById('frame'),flash=document.getElementById('flash'),status=document.getElementById('status'),detail=document.getElementById('detail'),progress=document.getElementById('progress');let w=0,h=0,active=false,start=0,points=[];
 function resize(){let r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0)}
 function hand(){let p=new Path2D();p.moveTo(87,260);p.bezierCurveTo(73,235,60,205,53,176);p.bezierCurveTo(47,151,48,130,59,126);p.bezierCurveTo(72,122,78,145,84,166);p.lineTo(84,91);p.bezierCurveTo(84,65,101,61,111,77);p.lineTo(116,158);p.lineTo(123,65);p.bezierCurveTo(125,42,147,43,153,62);p.lineTo(151,158);p.lineTo(165,88);p.bezierCurveTo(170,66,191,72,194,91);p.lineTo(180,173);p.bezierCurveTo(199,153,217,147,228,160);p.bezierCurveTo(241,175,214,193,198,211);p.bezierCurveTo(190,222,193,254,181,278);p.bezierCurveTo(161,315,105,310,87,260);p.closePath();return p}
 function draw(t){x.clearRect(0,0,w,h);let s=Math.min(w/300,h/390),pulse=1+Math.sin(t*.0015)*.008; x.save();x.translate(w/2,h*.48);x.scale(s*pulse*(active?1.025:1),s*pulse*(active?1.025:1));x.translate(-150,-190);
