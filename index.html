@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#020812">
+<title>Biometric Palm Scanner</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020812;color:#e8fbff;font-family:Arial,sans-serif}body{touch-action:manipulation}
+.screen{width:100vw;height:100dvh;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 75% 50%,#06304a 0,transparent 42%),linear-gradient(120deg,#02060c,#061522 60%,#02070d)}
+.screen:before{content:"";position:absolute;inset:0;opacity:.2;background-image:linear-gradient(#4ca6c322 1px,transparent 1px),linear-gradient(90deg,#4ca6c322 1px,transparent 1px);background-size:36px 36px}
+.layout{width:min(1100px,94vw);height:min(620px,88dvh);display:grid;grid-template-columns:.9fr 1.1fr;gap:4vw;align-items:center;position:relative}
+.info{padding:20px}.eyebrow{font-size:11px;letter-spacing:.3em;color:#65cce9;margin-bottom:20px}h1{font-size:clamp(22px,3vw,38px);font-weight:400;letter-spacing:.12em;line-height:1.25;margin:0 0 14px}.desc{font-size:12px;letter-spacing:.13em;line-height:1.8;color:#7897a9}
+.readout{margin-top:48px;max-width:350px;padding:18px 20px;border:1px solid #64d2f077;background:#03111dcc;box-shadow:0 0 28px #008dcc16;position:relative}.readout:before{content:"";position:absolute;inset:-1px auto auto -1px;width:18px;height:18px;border-left:2px solid #b5f5ff;border-top:2px solid #b5f5ff}
+#status{font-size:16px;letter-spacing:.15em;color:#c9f8ff}#detail{display:block;margin-top:9px;font-size:10px;color:#7193a6;letter-spacing:.17em}.meter{height:3px;background:#123043;margin-top:18px}.meter span{display:block;width:12%;height:100%;background:linear-gradient(90deg,#168cff,#9af6ff);box-shadow:0 0 12px #45dfff;transition:width .2s}
+.hint{font-size:10px;color:#648497;letter-spacing:.15em;margin-top:16px}
+.zone{height:100%;min-height:230px;display:grid;place-items:center;touch-action:none;cursor:crosshair}.frame{width:min(100%,450px);height:min(100%,520px);aspect-ratio:.82;position:relative;overflow:hidden;border:1px solid #2787b159;background:linear-gradient(#031421aa,#020a13aa);box-shadow:0 0 45px #006fb71f,inset 0 0 45px #0071aa14;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}.corner{position:absolute;width:22px;height:22px;z-index:3;border-color:#9cefff;border-style:solid}.tl{top:0;left:0;border-width:2px 0 0 2px}.tr{top:0;right:0;border-width:2px 2px 0 0}.bl{bottom:0;left:0;border-width:0 0 2px 2px}.br{bottom:0;right:0;border-width:0 2px 2px 0}
+.scanline{position:absolute;z-index:2;left:0;right:0;top:-5%;height:3px;opacity:0;background:linear-gradient(90deg,transparent,#72eaff,white,#72eaff,transparent);box-shadow:0 0 18px 5px #2dbeff8c}.scanning .scanline{opacity:1;animation:sweep 1.8s linear infinite}@keyframes sweep{to{top:105%}}
+.flash{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle at var(--x,50%) var(--y,50%),#64ebff88,#1087ff20 15%,transparent 36%);opacity:0}.flash.active{animation:flash .8s ease-out}@keyframes flash{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.4)}}
+.label{position:absolute;z-index:3;bottom:13px;width:100%;text-align:center;color:#6e9eb2;font-size:9px;letter-spacing:.23em;pointer-events:none}.footer{position:absolute;bottom:13px;color:#385c70;font-size:9px;letter-spacing:.2em}
+@media(orientation:portrait){.layout{height:94dvh;width:92vw;grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:5px}.info{text-align:center;padding:4px}.eyebrow{margin:4px 0 8px}h1{font-size:22px;margin-bottom:5px}.desc,.hint{display:none}.readout{margin:10px auto 0;padding:9px 14px;width:min(90%,320px)}.meter{margin-top:9px}.zone{min-height:0}.frame{height:100%;width:auto;max-height:58dvh;aspect-ratio:.88}.footer{bottom:4px;font-size:8px}}
+</style>
+</head>
+<body><div class="screen"><main class="layout">
+<section class="info"><div class="eyebrow">SECURE ACCESS SYSTEM / 01</div><h1>BIOMETRIC<br>PALM SCANNER</h1><div class="desc">PLACE YOUR PALM ON THE SCAN AREA<br>TO INITIATE INTERACTIVE SCANNING</div>
+<div class="readout"><div id="status">SYSTEM READY</div><small id="detail">WAITING FOR TOUCH INPUT</small><div class="meter"><span id="progress"></span></div></div><div class="hint">TOUCH THE PALM • HOLD • RELEASE</div></section>
+<section class="zone" id="zone"><div class="frame" id="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><canvas id="palm"></canvas><div class="scanline"></div><div class="flash" id="flash"></div><div class="label">PALM RECOGNITION ZONE</div></div></section>
+</main><div class="footer">BIOMETRIC INTERFACE • TOUCH RESPONSIVE • SIMULATION ONLY</div></div>
+<script>
+(()=>{const c=document.getElementById('palm'),x=c.getContext('2d'),zone=document.getElementById('zone'),frame=document.getElementById('frame'),flash=document.getElementById('flash'),status=document.getElementById('status'),detail=document.getElementById('detail'),progress=document.getElementById('progress');let w=0,h=0,active=false,start=0,points=[];
+function resize(){let r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0)}
+function hand(){let p=new Path2D();p.moveTo(87,260);p.bezierCurveTo(73,235,60,205,53,176);p.bezierCurveTo(47,151,48,130,59,126);p.bezierCurveTo(72,122,78,145,84,166);p.lineTo(84,91);p.bezierCurveTo(84,65,101,61,111,77);p.lineTo(116,158);p.lineTo(123,65);p.bezierCurveTo(125,42,147,43,153,62);p.lineTo(151,158);p.lineTo(165,88);p.bezierCurveTo(170,66,191,72,194,91);p.lineTo(180,173);p.bezierCurveTo(199,153,217,147,228,160);p.bezierCurveTo(241,175,214,193,198,211);p.bezierCurveTo(190,222,193,254,181,278);p.bezierCurveTo(161,315,105,310,87,260);p.closePath();return p}
+function draw(t){x.clearRect(0,0,w,h);let s=Math.min(w/300,h/390),pulse=1+Math.sin(t*.0015)*.008; x.save();x.translate(w/2,h*.48);x.scale(s*pulse*(active?1.025:1),s*pulse*(active?1.025:1));x.translate(-150,-190);
+x.strokeStyle='#4bbede22';x.lineWidth=1;for(let i=0;i<5;i++){x.beginPath();x.ellipse(150,192,82+i*13,112+i*12,0,0,Math.PI*2);x.stroke()}
+let p=hand(),g=x.createLinearGradient(80,60,220,330);g.addColorStop(0,'#e0f5ffbb');g.addColorStop(.5,'#8bb7ca99');g.addColorStop(1,'#3f7794aa');x.fillStyle=g;x.shadowColor='#41c6ff77';x.shadowBlur=active?34:17;x.fill(p);x.shadowBlur=0;x.strokeStyle=active?'#a0f6ff':'#b2e0efbb';x.lineWidth=1.5;x.stroke(p);x.save();x.clip(p);
+for(let i=0;i<30;i++){let y=90+i*7;x.beginPath();x.moveTo(55,y);x.bezierCurveTo(112,y-28+Math.sin(i)*8,175,y+34,240,y-8);x.strokeStyle='rgba(221,248,255,.13)';x.stroke()}for(let y=65;y<325;y+=4){x.fillStyle='#020f1b2e';x.fillRect(50,y,200,1)}
+if(points.length){let q=points[points.length-1],gx=(q.x/w-.5)*180+150,gy=(q.y/h-.5)*250+190,r=x.createRadialGradient(gx,gy,1,gx,gy,60);r.addColorStop(0,'#beffffbb');r.addColorStop(.3,'#3fc4ff55');r.addColorStop(1,'#28a0ff00');x.fillStyle=r;x.fillRect(45,55,210,280)}x.restore();
+x.strokeStyle='#daf9ff55';for(let i=0;i<6;i++){x.beginPath();x.ellipse(150,220,12+i*7,8+i*5,-.25,0,Math.PI*1.7);x.stroke()}x.restore();requestAnimationFrame(draw)}
+function set(a,b){status.textContent=a;detail.textContent=b}
+function down(e){e.preventDefault();zone.setPointerCapture?.(e.pointerId);active=true;start=performance.now();let r=frame.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;points.push({x:px,y:py});if(points.length>5)points.shift();flash.style.setProperty('--x',px/r.width*100+'%');flash.style.setProperty('--y',py/r.height*100+'%');flash.classList.remove('active');void flash.offsetWidth;flash.classList.add('active');frame.classList.add('scanning');set('SCANNING...','ANALYZING PALM SURFACE');progress.style.width='8%'}
+function move(e){if(!active)return;let r=frame.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;points.push({x:px,y:py});if(points.length>5)points.shift();flash.style.setProperty('--x',px/r.width*100+'%');flash.style.setProperty('--y',py/r.height*100+'%')}
+function up(){if(!active)return;active=false;frame.classList.remove('scanning');set('SCAN COMPLETE','INTERACTIVE SIMULATION FINISHED');progress.style.width='100%';setTimeout(()=>{if(!active){set('SYSTEM READY','WAITING FOR TOUCH INPUT');progress.style.width='12%'}},2200)}
+zone.addEventListener('pointerdown',down);zone.addEventListener('pointermove',e=>{if(e.buttons||e.pressure>0)move(e)});zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',up);window.addEventListener('resize',resize);resize();requestAnimationFrame(draw);function tick(){if(active){let elapsed=performance.now()-start;progress.style.width=Math.min(94,8+elapsed/35)+'%';if(elapsed>2600)up()}requestAnimationFrame(tick)}requestAnimationFrame(tick)})();
+</script></body></html>
