@@ -1,0 +1,19 @@
+{
+  "name": "Biometric Palm Scanner",
+  "short_name": "Palm Scanner",
+  "description": "Interactive futuristic biometric palm scanner simulation",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#020812",
+  "theme_color": "#020812",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
